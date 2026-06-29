@@ -15,9 +15,10 @@ This repository contains the source code, network artifacts, and traffic analysi
 ## Project Structure
 * `src/`: Contains the socket source code for both server and client.
 * `captures/`: Contains the network analysis files.
-  * `phase1.pcapng`: The raw Wireshark loopback traffic capture for Phase 1.
-  * `wireshark_phase1.png`: The annotated screenshot highlighting the network phases for Phase 1.
-
+  * `phase1.pcapng` / `phase2_traffic.pcapng`: The raw Wireshark loopback traffic captures.
+  * `wireshark_phase1.png`: Annotated screenshot for Phase 1.
+  * `phase2_tcp_analysis.png`: Annotated screenshot for Phase 2 TCP parameter analysis.
+  * `phase2_payload_analysis.png`: Annotated screenshot for Phase 2 payload verification.
 ---
 
 ## Traffic Analysis Report (Phase 1)
@@ -38,3 +39,28 @@ While the server binds to the fixed port 8080, the client communicates through p
 
 ### 4. TCP Connection Termination
 * **Packets 1066 - 1069:** The graceful teardown of the connection involves a 4-packet exchange. The client and server trade FIN and ACK flags successively. This sequence ensures that all allocated operating system socket resources are released safely.
+
+
+---
+
+## Traffic Analysis Report (Phase 2)
+
+### 1. Implementation
+The server was upgraded to support multiple concurrent clients using Python's `threading` module. Each client connection is handled in a separate thread, ensuring the server remains responsive. `SO_REUSEADDR` was implemented to ensure rapid port availability.
+
+### 2. Network Analysis (Wireshark)
+We captured the loopback traffic to analyze multi-client handshake and connection management.
+- **Filtering:** The traffic was isolated using the filter: `tcp.port == 8080`.
+- **Observation:** As seen in the capture, the server successfully managed two distinct client sessions simultaneously (Source Ports: 53171 and 53175).
+
+#### Key TCP Parameters:
+The following parameters were extracted from the `SYN` packets to analyze connection capabilities:
+- **MSS (Maximum Segment Size):** 65495 bytes
+- **Window Size:** 65535 bytes
+
+![TCP Analysis](captures/phase2_tcp_analysis.png)
+
+#### Payload Verification:
+The `PSH` (Push) flag was observed in packet 1208, indicating that the client requested the immediate delivery of data. The payload "Hello from Client!" was verified in the hex/ASCII view.
+
+![Payload Analysis](captures/phase2_payload_analysis.png)
